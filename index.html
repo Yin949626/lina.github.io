@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>心血管专科护士考核</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Microsoft YaHei,sans-serif}
+body{background:#f5f7fa;padding:15px}
+.container{max-width:900px;margin:0 auto;background:#fff;padding:20px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,0.1)}
+.header{text-align:center;margin-bottom:20px;color:#2c3e50}
+.info{background:#f8f9fa;padding:18px;border-radius:8px;margin-bottom:20px}
+.form-group{margin-bottom:12px}
+.form-group label{display:block;margin-bottom:5px;font-weight:bold;color:#34495e}
+.form-group input{width:100%;padding:10px;border:1px solid #ddd;border-radius:6px;font-size:16px}
+.timer{background:#e74c3c;color:#fff;padding:12px;text-align:center;border-radius:6px;font-size:18px;font-weight:bold;margin-bottom:18px;position:sticky;top:0;z-index:10}
+.question{margin-bottom:16px;padding:14px;border:1px solid #eee;border-radius:8px}
+.question h3{margin-bottom:10px;color:#2c3e50;font-size:16px}
+.options{display:flex;flex-direction:column;gap:8px}
+.option{padding:8px 12px;border:1px solid #ddd;border-radius:6px;cursor:pointer}
+.option.selected{background:#3498db;color:#fff;border-color:#2980b9}
+.submit-btn{background:#27ae60;color:#fff;border:none;padding:14px;font-size:17px;border-radius:8px;cursor:pointer;width:100%;margin-top:15px;font-weight:bold}
+.result{text-align:center;padding:25px;background:#f8f9fa;border-radius:8px;margin-top:20px;display:none}
+.admin{margin-top:25px;padding:18px;background:#f1f8ff;border-radius:8px}
+.record{padding:10px;border-bottom:1px solid #ddd}
+.export-btn{background:#3498db;color:#fff;border:none;padding:10px 15px;border-radius:6px;cursor:pointer;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>心血管专科护士护理考核</h1>
+        <p>随机25题 | 限时30分钟 | 每人限答一次</p>
+    </div>
+
+    <div class="info" id="infoBox">
+        <div class="form-group">
+            <label>姓名 *</label>
+            <input type="text" id="name" placeholder="请输入姓名">
+        </div>
+        <div class="form-group">
+            <label>部门 *</label>
+            <input type="text" id="dept" placeholder="请输入部门">
+        </div>
+        <div class="form-group">
+            <label>工号 *</label>
+            <input type="text" id="jobId" placeholder="请输入工号">
+        </div>
+        <button class="submit-btn" onclick="startExam()">开始考试</button>
+    </div>
+
+    <div id="examBox" style="display:none">
+        <div class="timer" id="timer">剩余时间：30:00</div>
+        <div id="qBox"></div>
+        <button class="submit-btn" onclick="submitExam()">提交试卷</button>
+    </div>
+
+    <div class="result" id="resultBox">
+        <h2>考试完成</h2>
+        <div id="scoreInfo"></div>
+    </div>
+
+    <div class="admin" id="adminBox" style="display:none">
+        <h3>答题记录（管理员）</h3>
+        <button class="export-btn" onclick="exportData()">导出成绩文本</button>
+        <div id="recordList" style="margin-top:15px"></div>
+    </div>
+</div>
+
+<script>
+// 100题完整题库
+const questions = [
+{id:1,q:"高血压急症首选降压药",o:["硝酸甘油","美托洛尔","拉贝洛尔","尼莫地平","硝普钠"],ans:"硝普钠"},
+{id:2,q:"起搏器DDD正确的是",o:["单腔心室按需起搏","房室全能型起搏器","心脏再同步治疗","频率适应性起搏器","埋藏式心脏复律除颤器"],ans:"房室全能型起搏器"},
+{id:3,q:"动脉粥样硬化首选降脂药",o:["他汀类","贝特类","胆固醇吸收抑制剂","烟酸类","PCSK9抑制剂"],ans:"他汀类"},
+{id:4,q:"右心衰竭呼吸困难病理基础",o:["肺淤血","体循环静脉淤血","心排血量下降","肺功能下降","心肌纤维化"],ans:"体循环静脉淤血"},
+{id:5,q:"不是硝酸甘油不良反应",o:["面色潮红","低血压","多汗","头痛","心率增快"],ans:"多汗"},
+{id:6,q:"缺损封堵术后抗凝时长",o:["1-2周","3-4周","1-2月","3-6月","1年"],ans:"3-6月"},
+{id:7,q:"适合TAVI手术",o:["重度主动脉瓣狭窄","重度二尖瓣狭窄","单纯肺动脉瓣狭窄","中重度二尖瓣关闭不全","重度三尖瓣关闭不全"],ans:"重度主动脉瓣狭窄"},
+{id:8,q:"心脏康复五大处方不包括",o:["中药处方","运动处方","心理处方","戒烟处方","营养处方"],ans:"中药处方"},
+{id:9,q:"术后危险因素评估不包括",o:["尼古丁依赖","心理状态","睡眠质量","6分钟步行测试","血脂评估"],ans:"6分钟步行测试"},
+{id:10,q:"高血脂不需严控的是",o:["不饱和脂肪酸","反式脂肪酸","饱和脂肪酸","胆固醇","糖类"],ans:"不饱和脂肪酸"},
+{id:11,q:"营养治疗目标不包括",o:["控制三高","降低危险因素","摄入足量饱和/反式脂肪","增加保护因素","控制体重"],ans:"摄入足量饱和/反式脂肪"},
+{id:12,q:"缩窄性心包炎治疗",o:["抗结核","抗生素","输血","尽早心包切除","强心利尿"],ans:"尽早心包切除"},
+{id:13,q:"心源性水肿不符",o:["右心衰多见","低垂部位","活动加重","胸腹水","水肿迅速"],ans:"水肿迅速"},
+{id:14,q:"动态血压错误的是",o:["专业仪器","合适袖带","选高压侧","选优势手可活动","不输液"],ans:"选优势手可活动"},
+{id:15,q:"卧立位试验停药天数",o:["1-2","3-5","5-7","7-14","14-28"],ans:"14-28天"},
+{id:16,q:"电复律准备正确",o:["停洋地黄24-48h","禁食4h","软褥垫","拔吸氧管","忌镇静"],ans:"停洋地黄24-48h"},
+{id:17,q:"风心病最常见瓣膜",o:["单纯二尖瓣","二尖瓣+主动脉瓣","单纯主动脉瓣","主动脉+肺动脉","肺动脉+三尖瓣"],ans:"单纯二尖瓣"},
+{id:18,q:"左室后负荷增加主因",o:["肺高压","体循环高压","主动脉瓣关闭不全","血容量多","左向右分流"],ans:"体循环高压"},
+{id:19,q:"高血压治疗原则",o:["达标即停","轻者不用","达标短期维持","达标长期维持","间断用药"],ans:"达标长期维持"},
+{id:20,q:"房颤易引发",o:["心衰","休克","动脉栓塞","抽搐","肺感染"],ans:"动脉栓塞"},
+{id:21,q:"洋地黄中毒心电图",o:["QT缩短","鱼钩状","窦缓","三度阻滞","室早二联律"],ans:"室早二联律"},
+{id:22,q:"心梗心律失常处理错误",o:["室早-利多卡因","室颤-非同步","室速-洋地黄","窦缓-阿托品","三度-起搏"],ans:"室速-洋地黄"},
+{id:23,q:"广泛前壁心梗心电图",o:["V1-V3","V3-V5","V5、I、aVL","V1-V5","Ⅱ、Ⅲ、aVF"],ans:"V1-V5"},
+{id:24,q:"心绞痛心梗鉴别要点",o:["疼痛轻重","时长","诱因","病理性Q波","T波倒置"],ans:"病理性Q波"},
+{id:25,q:"心功能二级",o:["轻度受限，较重活动有症状","端坐呼吸","明显受限，轻活动有症状","休息也喘","活动不受限"],ans:"轻度受限，较重活动有症状"},
+{id:26,q:"代谢性酸中毒主要由于体内",o:["HCO3-减少","HCO3增多","HCO3-增多","HCO3减少","PaCO2增高"],ans:"HCO3-减少"},
+{id:27,q:"心排血量突然下降晕厥称为",o:["预激综合征","病窦综合征","休克","抽搐","阿-斯综合征"],ans:"阿-斯综合征"},
+{id:28,q:"心脏传导最快的是",o:["窦房结","结间束","房室结","房室束","浦肯野纤维"],ans:"浦肯野纤维"},
+{id:29,q:"频发期前收缩是每分钟至少",o:["3次以上","5次以上","8次以上","10次以上","15次以上"],ans:"5次以上"},
+{id:30,q:"不符合房颤心电图",o:["f波","R-R不等","QRS正常","窦性P波消失","心室率350-600"],ans:"心室率350-600"},
+{id:31,q:"室颤先兆",o:["室早频发成对多源","室上速","房早","二度阻滞","房颤"],ans:"室早频发成对多源"},
+{id:32,q:"心梗最高并发症",o:["栓塞","室壁瘤","梗死后综合征","破裂","乳头肌失调"],ans:"乳头肌失调"},
+{id:33,q:"终止室上速首选",o:["刺激迷走神经","西地兰","普萘洛尔","电复律","胺碘酮"],ans:"刺激迷走神经"},
+{id:34,q:"不属于心梗表现",o:["发热","剧痛","心动过速","标志物升高","白细胞降低"],ans:"白细胞降低"},
+{id:35,q:"运动试验阳性",o:["ST压低0.1mV持续1分钟","0.12mV1分钟","0.1mV2分钟","0.12mV2分钟","0.2mV3分钟"],ans:"0.1mV持续2分钟"},
+{id:36,q:"心肌炎最重要护理",o:["充分休息","保证蛋白","易消化","多种维生素","记录出入量"],ans:"充分休息"},
+{id:37,q:"PR间期正常",o:["0.06-0.10","0.10-0.12","0.20-0.25","0.12-0.20","0.25-0.30"],ans:"0.12-0.20"},
+{id:38,q:"主动脉狭窄最有价值体征",o:["抬举搏动","喷射样收缩期杂音","心尖左移","舒张期叹气音","周围血管征"],ans:"喷射样收缩期杂音"},
+{id:39,q:"临时起搏送至",o:["右房","右室","左房","左室","冠状窦"],ans:"右室"},
+{id:40,q:"房颤急性期首选",o:["维拉帕米","苯妥英钠","起搏器","非同步复律","同步复律"],ans:"同步复律"},
+{id:41,q:"美托洛尔机制",o:["阻钙","扩静脉","扩动静","减慢心率抑肾素","抑血管紧张素"],ans:"减慢心率抑肾素"},
+{id:42,q:"心梗早期致死主因",o:["室性心律失常","休克","心衰","破裂","室壁瘤"],ans:"室性心律失常"},
+{id:43,q:"IABP不适用",o:["心源性休克","二尖瓣反流","室速肾衰","难治性心绞痛"],ans:"肾衰"},
+{id:44,q:"心梗标志物最早",o:["肌红蛋白","AST","肌钙蛋白","CK-MB","LDH"],ans:"肌红蛋白"},
+{id:45,q:"严重左心衰少尿主因",o:["滤过降","肾血流减少","体淤血","饮水少","重吸收多"],ans:"肾血流减少"},
+{id:46,q:"房室传导阻滞错误",o:["Ⅰ度PR延长","Ⅱ度分两型","Ⅰ度部分P无QRS","文氏现象","Ⅲ度完全阻滞"],ans:"Ⅰ度部分P无QRS"},
+{id:47,q:"中度心衰6分钟步行",o:["<150","150-450","150-500",">450",">500"],ans:"150-450"},
+{id:48,q:"成人常见先心病",o:["肺窄","肺静脉异位","房缺","室缺","动脉导管未闭"],ans:"房缺"},
+{id:49,q:"ACS不包括",o:["不稳定型","稳定型心绞痛","NSTEMI","STEMI","猝死"],ans:"稳定型心绞痛"},
+{id:50,q:"青少年运动员猝死主因",o:["扩张型","肥厚型","限制型","离子通道","围生期"],ans:"肥厚型"},
+{id:51,q:"感染心内膜炎最常见并发症",o:["脓肿","心衰","动脉瘤","心包炎","心肌炎"],ans:"心衰"},
+{id:52,q:"射频后胸痛吸气加重呼吸音弱",o:["气胸","心梗","心包填塞","迷走反射","肺栓塞"],ans:"气胸"},
+{id:53,q:"冠心病轻活动即心悸气短",o:["Ⅰ级","Ⅱ级","Ⅲ级","Ⅳ级","以上都不是"],ans:"Ⅲ级"},
+{id:54,q:"风心病突发下肢剧痛搏动消失",o:["脑栓塞","肢体栓塞","静脉炎","动脉栓塞","肺栓塞"],ans:"下肢动脉栓塞"},
+{id:55,q:"心率200匀齐血压正常",o:["窦速","室上速","室速","房颤","室颤"],ans:"室上速"},
+{id:56,q:"单向波首次除颤",o:["100J","150J","200J","300J","360J"],ans:"360J"},
+{id:57,q:"高血压急躁争吵后头痛呕吐",o:["A型","B型","C型","D型","E型"],ans:"A型"},
+{id:58,q:"肥厚型心肌病最有价值检查",o:["心电图","运动心电图","超声","胸片","MRI"],ans:"超声"},
+{id:59,q:"心肌炎烦躁苍白湿冷发绀",o:["左心衰","心源性休克","室早","阻滞","晕厥"],ans:"心源性休克"},
+{id:60,q:"心梗第2天发热自愈",o:["梗死后综合征","坏死吸收","肺炎","心内膜炎","交叉感染"],ans:"坏死吸收"},
+{id:61,q:"Ⅱ度文氏阻滞特点",o:["PR缩短伴脱漏","PR延长","PR缩短","PR进行性延长伴脱漏","PR固定3:2"],ans:"PR进行性延长伴脱漏"},
+{id:62,q:"胸骨压榨痛含服不缓解",o:["高心病","心绞痛","心肌炎","心梗","心衰"],ans:"心梗"},
+{id:63,q:"风心病加重伴下肢浮肿",o:["风湿活动","肺炎","上感","循环衰","心衰"],ans:"心衰"},
+{id:64,q:"心衰乏力腹胀心慌U波",o:["加洋地黄","速尿","碳酸氢钠","补钾","硫酸镁"],ans:"补钾"},
+{id:65,q:"头晕胸闷晕厥首选检查",o:["超声","胸片","动态心电图","冠脉CT","MRI"],ans:"动态心电图"},
+{id:66,q:"支架后P2Y12拮抗剂指导错误",o:["观察出血","监测肝肾","漏服<12h补服","漏服>12h补服","替格瑞洛不补"],ans:"漏服>12h补服"},
+{id:67,q:"排便后抽搐监护无序波动",o:["利多卡因","胺碘酮","非同步除颤","同步复律","胸按压"],ans:"非同步除颤"},
+{id:68,q:"肥厚型心肌病护理不当",o:["卧床","监护","避免屏气","硝酸甘油","情绪稳定"],ans:"硝酸甘油"},
+{id:69,q:"心梗室速首选",o:["利多卡因","硝苯地平","美西律","美托洛尔","西地兰"],ans:"利多卡因"},
+{id:70,q:"洋地黄心律规则42次黄视",o:["洋地黄化","中毒","转窦","眼病","脑梗"],ans:"中毒"},
+{id:71,q:"房颤INR不稳高血压HAS-BLED",o:["2","3","4","5","6"],ans:"3"},
+{id:72,q:"感冒后心悸胸闷ST-T改变阻滞",o:["心包炎","心肌炎","心梗","心肌病","神经症"],ans:"心肌炎"},
+{id:73,q:"病窦理想治疗",o:["阿托品","异丙肾","麻黄碱","电复律","起搏器"],ans:"起搏器"},
+{id:74,q:"提前P'波QRS正常不完全代偿",o:["房早","室早","房扑","房颤","阻滞"],ans:"房早"},
+{id:75,q:"心尖左移全收缩期杂音",o:["二尖瓣窄","二尖瓣关闭不全","主动脉窄","主动脉关闭不全","三尖瓣窄"],ans:"二尖瓣关闭不全"},
+{id:76,q:"冠心病危险因素不包括",o:["高血压","肥胖","高纤维饮食","吸烟","少运动"],ans:"高纤维饮食"},
+{id:77,q:"室间隔厚与后壁比1.6",o:["心梗","高血压","主动脉窄","肥厚型心肌病","先心病"],ans:"肥厚型心肌病"},
+{id:78,q:"心绞痛心梗心电图区别",o:["T倒置","T低平","ST抬高","ST压低","异常Q波"],ans:"异常Q波"},
+{id:79,q:"高血压血脂高中危",o:["低危","中危","中高危","高危","极高危"],ans:"中危"},
+{id:80,q:"介入后腰酸背痛血压降下腹隆起",o:["球囊破","腹膜后血肿","肾出血","血小板低","皮下出血"],ans:"腹膜后血肿"},
+{id:81,q:"胸骨左缘舒张早期叹气音水冲脉",o:["二尖瓣窄","二尖瓣不全","主动脉窄闭","主动脉关闭不全","主动脉窄"],ans:"主动脉关闭不全"},
+{id:82,q:"BMI评估肥胖",o:["正常","超重","肥胖","偏低","不良"],ans:"肥胖"},
+{id:83,q:"溶栓禁忌",o:["3月内脑出血",">70岁","室早","140/90","心衰"],ans:"3月内脑出血"},
+{id:84,q:"心梗休克主因",o:["心律失常","容量不足","过敏","心排下降","疼痛"],ans:"心排下降"},
+{id:85,q:"心衰水肿低钾选食物",o:["橙子","藕粉","牛奶","鸡蛋","粉皮"],ans:"橙子"},
+{id:86,q:"房室分离P与QRS无关",o:["Ⅰ度","Ⅱ度Ⅰ型","Ⅱ度Ⅱ型","Ⅲ度","窦缓"],ans:"Ⅲ度"},
+{id:87,q:"戒烟烦躁易怒",o:["戒断症状","烟瘾","失败","困难","焦虑"],ans:"戒断症状"},
+{id:88,q:"宽大畸形QRS无P代偿完全",o:["室早","插入早","房早","差传","交界早"],ans:"室早"},
+{id:89,q:"心衰便秘措施不妥",o:["粗纤维","多活动","定时排便","床上排便","润肠剂"],ans:"多活动"},
+{id:90,q:"窦房结到房室结ECG",o:["PR期间","PR段","QT期间","ST段","QRS"],ans:"PR期间"},
+{id:91,q:"P波增宽双峰",o:["左室大","双房大","左房大","右房大","右室大"],ans:"左房大"},
+{id:92,q:"阵发性呼吸困难粉红色泡沫痰",o:["急性左心衰","急性右心衰","呼吸衰","肺栓塞","气胸"],ans:"急性左心衰"},
+{id:93,q:"心梗治疗错误",o:["坐位双腿下垂","呼吸兴奋剂","建立通路","通畅气道","观察"],ans:"呼吸兴奋剂"},
+{id:94,q:"心梗需警惕室颤",o:["房颤","短阵室速","室上速","窦缓","阻滞"],ans:"短阵室速"},
+{id:95,q:"心梗处理不对",o:["监护","抗心律失常","止痛","抗凝","扩容升压"],ans:"扩容升压"},
+{id:96,q:"诊断",o:["肺梗","低血压","心梗","神经症","压塞"],ans:"心梗"},
+{id:97,q:"血压分级",o:["1级","2级","3级","临界","单纯收缩"],ans:"1级"},
+{id:98,q:"主要护理问题",o:["受伤","耐力","疼痛","知识缺乏","急症"],ans:"知识缺乏"},
+{id:99,q:"胸骨右缘二肋间收缩期杂音",o:["主动脉窄","二尖瓣窄","心绞痛","房颤","心肌病"],ans:"主动脉窄"},
+{id:100,q:"主要治疗",o:["溶栓","瓣膜置换","分离术","PCI","IABP"],ans:"瓣膜置换"}
+];
+
+let userAnswers = {};
+let examList = [];
+let timer = null;
+let userInfo = null;
+
+function shuffle(a){return a.sort(()=>Math.random()-0.5)}
+
+function startExam(){
+    let n = document.getElementById("name").value.trim();
+    let d = document.getElementById("dept").value.trim();
+    let j = document.getElementById("jobId").value.trim();
+    if(!n||!d||!j){alert("请填写姓名、部门、工号");return}
+    userInfo = {name:n, dept:d, jobId:j};
+    document.getElementById("infoBox").style.display = "none";
+    document.getElementById("examBox").style.display = "block";
+    examList = shuffle([...questions]).slice(0,25);
+    renderExam();
+    startCount(30);
+}
+
+function renderExam(){
+    let box = document.getElementById("qBox");
+    box.innerHTML = "";
+    examList.forEach((q,i)=>{
+        let div = document.createElement("div");
+        div.className = "question";
+        div.innerHTML = `<h3>${i+1}、${q.q}</h3><div class="options" id="q${q.id}">${q.o.map(o=>`<div class="option" onclick="choose(${q.id},'${o}')">${o}</div>`).join('')}</div>`;
+        box.appendChild(div);
+    })
+}
+
+function choose(qid,val){
+    userAnswers[qid] = val;
+    document.querySelectorAll(`#q${qid} .option`).forEach(e=>e.classList.remove("selected"));
+    event.target.classList.add("selected");
+}
+
+function startCount(m){
+    let sec = m*60;
+    timer = setInterval(()=>{
+        sec--;
+        let mm = String(Math.floor(sec/60)).padStart(2,'0');
+        let ss = String(sec%60).padStart(2,'0');
+        document.getElementById("timer").innerText = `剩余时间：${mm}:${ss}`;
+        if(sec<=0){clearInterval(timer);submitExam()}
+    },1000);
+}
+
+function submitExam(){
+    clearInterval(timer);
+    let score = 0;
+    examList.forEach(q=>{if(userAnswers[q.id]===q.ans)score+=4});
+    let record = {...userInfo, score, time:new Date().toLocaleString()};
+    let list = JSON.parse(localStorage.getItem("examRecords")||"[]");
+    list.push(record);
+    localStorage.setItem("examRecords",JSON.stringify(list));
+    document.getElementById("examBox").style.display = "none";
+    document.getElementById("resultBox").style.display = "block";
+    document.getElementById("scoreInfo").innerHTML = `
+    <p>姓名：${userInfo.name}</p>
+    <p>部门：${userInfo.dept}</p>
+    <p>工号：${userInfo.jobId}</p>
+    <p style="font-size:24px;color:red;font-weight:bold;margin-top:10px">得分：${score} 分</p>`;
+    showAdmin();
+}
+
+function showAdmin(){
+    let list = JSON.parse(localStorage.getItem("examRecords")||"[]");
+    let box = document.getElementById("recordList");
+    if(list.length===0){box.innerHTML="<p>暂无记录</p>";return}
+    box.innerHTML = list.map((r,i)=>`<div class="record">${i+1}、${r.name} | ${r.dept} | ${r.jobId} | ${r.score}分 | ${r.time}</div>`).join('');
+    document.getElementById("adminBox").style.display = "block";
+}
+
+function exportData(){
+    let list = JSON.parse(localStorage.getItem("examRecords")||"[]");
+    let txt = "心血管护士考核成绩表\r\n姓名\t部门\t工号\t分数\t时间\r\n";
+    list.forEach(r=>{txt+=`${r.name}\t${r.dept}\t${r.jobId}\t${r.score}\t${r.time}\r\n`});
+    let a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([txt],{type:"text/plain"}));
+    a.download = "考核成绩.txt";
+    a.click();
+}
+
+// 管理员按钮
+let btn = document.createElement("button");
+btn.innerText = "管理员查看";
+btn.style.position = "fixed";
+btn.style.bottom = "20px";
+btn.style.right = "20px";
+btn.style.padding = "10px 14px";
+btn.style.background = "#3498db";
+btn.style.color = "#fff";
+btn.style.border = "none";
+btn.style.borderRadius = "6px";
+btn.onclick = showAdmin;
+document.body.appendChild(btn);
+</script>
+</body>
+</html>
